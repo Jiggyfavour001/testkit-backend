@@ -88,6 +88,14 @@ fn a_temporary_entry_is_absent_after_expiry() {
     let client = StoreClient::new(env.env(), &id);
     client.set_temporary(&symbol_short!("t"), &2);
 
+    let timeline = env.ttl_timeline(&id, StorageKind::Temporary, symbol_short!("t"));
+    env.advance_ledgers(timeline.ttl_remaining);
+    let at_expiry = env.ttl_timeline(&id, StorageKind::Temporary, symbol_short!("t"));
+    assert_eq!(at_expiry.ttl_remaining, 0);
+    assert!(!at_expiry.expired());
+    assert!(!timeline.expired_at(env.sequence()));
+    assert_eq!(client.read_temporary(&symbol_short!("t")), Some(2));
+
     // Temporary storage is deleted, not archived: after expiry the contract
     // must observe the entry as absent.
     env.assert_temporary_expires(
@@ -96,6 +104,8 @@ fn a_temporary_entry_is_absent_after_expiry() {
         || client.read_temporary(&symbol_short!("t")),
         None,
     );
+    assert!(timeline.expired_at(env.sequence()));
+    assert!(at_expiry.expired_at(env.sequence()));
 }
 
 #[test]

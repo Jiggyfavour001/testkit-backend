@@ -173,7 +173,7 @@ pub struct TtlTimeline {
     /// The ledger sequence at which this snapshot was taken.
     pub current_sequence: u32,
     /// The ledger sequence at which the entry expires. Once the ledger
-    /// reaches this sequence the entry is gone (temporary) or archived
+    /// passes this sequence the entry is gone (temporary) or archived
     /// (persistent and instance storage).
     pub expires_at_sequence: u32,
     /// TTL remaining in ledgers, i.e. `expires_at_sequence - current_sequence`.
@@ -200,10 +200,11 @@ impl TtlTimeline {
     ///     ttl_remaining: 10,
     /// };
     /// assert!(!timeline.expired());
-    /// assert!(timeline.expired_at(20));
+    /// assert!(!timeline.expired_at(20));
+    /// assert!(timeline.expired_at(21));
     /// ```
     pub fn expired_at(&self, sequence: u32) -> bool {
-        sequence >= self.expires_at_sequence
+        sequence > self.expires_at_sequence
     }
 
     /// Return the remaining TTL at an arbitrary ledger sequence.
@@ -2343,7 +2344,7 @@ mod tests {
         env.advance_ledgers(timeline.ttl_remaining.saturating_add(1));
 
         assert!(timeline.expired_at(env.sequence()));
-        assert!(timeline.expired_at(timeline.expires_at_sequence));
+        assert!(!timeline.expired_at(timeline.expires_at_sequence));
     }
 
     #[test]
